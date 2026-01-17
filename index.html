@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modular Origami Elephant v5</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: system-ui, sans-serif; background: #0a0f1a; color: #eee; overflow: hidden; }
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: #0d1525; border-bottom: 1px solid #2a3f5f; }
+        .header h1 { background: linear-gradient(90deg, #667eea, #764ba2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size: 1.1em; }
+        .header-left { display: flex; align-items: center; gap: 10px; }
+        .header-right { display: flex; align-items: center; gap: 5px; }
+        .header button { padding: 5px 10px; background: #2a3f5f; border: none; border-radius: 4px; color: #aaa; cursor: pointer; font-size: 0.7em; }
+        .header button:hover { background: #3a5f8f; color: #fff; }
+        .header button.primary { background: linear-gradient(90deg, #667eea, #764ba2); color: #fff; }
+        .header button.save { background: #27ae60; color: #fff; }
+        .header button.save:hover { background: #2ecc71; }
+        .design-name { background: #1e3a5f; border: 1px solid #3a5f8f; color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 0.75em; width: 150px; }
+        .layout { display: grid; grid-template-columns: 260px 1fr 280px; height: calc(100vh - 40px); }
+        .panel { background: #111827; padding: 8px; overflow-y: auto; border-right: 1px solid #2a3f5f; }
+        .panel:last-child { border-right: none; border-left: 1px solid #2a3f5f; }
+        .panel h2 { color: #667eea; font-size: 0.75em; margin-bottom: 6px; border-bottom: 1px solid #2a3f5f; padding-bottom: 4px; }
+        .tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+        .tab { flex: 1; padding: 8px; background: #1e3a5f; border: none; border-radius: 4px; color: #888; cursor: pointer; font-size: 0.7em; }
+        .tab:hover { background: #2a4a6f; }
+        .tab.active { background: linear-gradient(90deg, #667eea, #764ba2); color: #fff; }
+        .module-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-bottom: 8px; }
+        .module-btn { padding: 6px 2px; background: #1e3a5f; border: 2px solid transparent; border-radius: 4px; color: #888; cursor: pointer; text-align: center; font-size: 0.6em; }
+        .module-btn:hover { background: #2a4a6f; }
+        .module-btn.active { border-color: #667eea; color: #fff; }
+        .module-btn .icon { font-size: 1.2em; display: block; }
+        .conn-list { display: flex; flex-direction: column; gap: 4px; }
+        .conn-item { display: flex; align-items: center; gap: 6px; padding: 8px; background: #1e3a5f; border: 2px solid transparent; border-radius: 5px; cursor: pointer; }
+        .conn-item:hover { background: #2a4a6f; }
+        .conn-item.active { border-color: #f39c12; background: rgba(243,156,18,0.15); }
+        .conn-item .icons { display: flex; align-items: center; gap: 3px; font-size: 1em; }
+        .conn-item .arrow { color: #f39c12; }
+        .conn-item .info { flex: 1; }
+        .conn-item .name { font-size: 0.7em; font-weight: bold; }
+        .conn-item .type { font-size: 0.6em; color: #888; }
+        .badge { padding: 2px 5px; border-radius: 3px; font-size: 0.55em; font-weight: bold; color: #fff; }
+        .badge.socket { background: #e74c3c; }
+        .badge.sleeve { background: #3498db; }
+        .badge.hinge { background: #2ecc71; }
+        .config { background: #0d1525; border-radius: 5px; padding: 8px; margin-bottom: 6px; }
+        .config h3 { color: #667eea; font-size: 0.7em; margin-bottom: 6px; }
+        .config.conn-config { background: linear-gradient(135deg, rgba(243,156,18,0.1), #0d1525); border: 1px solid rgba(243,156,18,0.3); }
+        .config.conn-config h3 { color: #f39c12; }
+        .row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+        .row label { flex: 1; font-size: 0.65em; color: #aaa; }
+        .row input[type="range"] { width: 60px; accent-color: #667eea; }
+        .row .val { min-width: 35px; text-align: right; font-size: 0.65em; color: #667eea; font-weight: bold; }
+        .row select { background: #1e3a5f; border: 1px solid #2a4a6f; color: #eee; padding: 2px; border-radius: 3px; font-size: 0.65em; }
+        .canvas-area { background: #070a10; position: relative; }
+        #canvas { width: 100%; height: 100%; cursor: grab; }
+        .ctrl-group { position: absolute; display: flex; flex-direction: column; gap: 3px; }
+        .ctrl-group button { width: 30px; height: 30px; background: rgba(30,58,95,0.9); border: 1px solid #3a5f8f; border-radius: 4px; color: #aaa; cursor: pointer; font-size: 0.9em; }
+        .ctrl-group button:hover { background: rgba(60,90,140,0.9); color: #fff; }
+        .ctrl-group button.active { background: #667eea; color: #fff; }
+        .left-ctrl { top: 8px; left: 8px; }
+        .right-ctrl { bottom: 60px; right: 8px; }
+        .view-btns { position: absolute; top: 8px; right: 8px; display: flex; gap: 3px; }
+        .view-btns button { padding: 5px 8px; background: rgba(30,58,95,0.9); border: 1px solid #3a5f8f; border-radius: 4px; color: #aaa; cursor: pointer; font-size: 0.6em; }
+        .view-btns button.active { background: #667eea; color: #fff; }
+        .legend { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; padding: 5px 10px; background: rgba(13,21,37,0.9); border-radius: 12px; font-size: 0.55em; }
+        .legend-item { display: flex; align-items: center; gap: 3px; }
+        .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+        .legend-dot.socket { background: #e74c3c; }
+        .legend-dot.sleeve { background: #3498db; }
+        .legend-dot.hinge { background: #2ecc71; }
+        .fold-bar { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 15px; background: rgba(13,21,37,0.95); border-radius: 20px; border: 1px solid #2a3f5f; }
+        .fold-bar span { font-size: 0.65em; color: #888; }
+        .fold-bar input { width: 120px; accent-color: #764ba2; }
+        .fold-bar .pct { color: #764ba2; font-weight: bold; font-size: 0.8em; min-width: 35px; }
+        .fold-bar button { padding: 4px 8px; background: #667eea; border: none; border-radius: 10px; color: #fff; cursor: pointer; font-size: 0.65em; }
+        .info-box { position: absolute; bottom: 55px; left: 8px; background: rgba(13,21,37,0.9); padding: 6px 8px; border-radius: 4px; font-size: 0.6em; border: 1px solid #2a3f5f; }
+        .info-box .r { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 2px; }
+        .info-box .l { color: #888; }
+        .info-box .v { color: #2ecc71; font-weight: bold; }
+        .info-box .v.conn { color: #f39c12; }
+        .zoom-lbl { text-align: center; font-size: 0.6em; color: #888; padding: 2px; }
+        .pattern-wrap { background: #fff; border-radius: 4px; margin-bottom: 6px; }
+        .mod-list-item { display: flex; align-items: center; gap: 5px; padding: 5px; background: #1e3a5f; border-radius: 4px; margin-bottom: 3px; font-size: 0.6em; cursor: pointer; border-left: 3px solid transparent; }
+        .mod-list-item:hover { background: #2a4a6f; }
+        .mod-list-item.active { border-left-color: #667eea; }
+        .mod-list-item .icon { font-size: 1.1em; }
+        .mod-list-item .info { flex: 1; }
+        .mod-list-item .name { font-weight: bold; }
+        .mod-list-item .dims { opacity: 0.7; font-size: 0.9em; }
+        .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+        .sum-item { background: #1e3a5f; padding: 6px; border-radius: 4px; text-align: center; }
+        .sum-item.full { grid-column: 1 / -1; }
+        .sum-item .v { font-size: 0.9em; color: #2ecc71; font-weight: bold; }
+        .sum-item .l { font-size: 0.5em; color: #888; }
+        .export-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px; }
+        .export-btns button { padding: 6px; background: #2a3f5f; border: none; border-radius: 4px; color: #fff; cursor: pointer; font-size: 0.6em; }
+        .export-btns button.primary { background: linear-gradient(90deg, #667eea, #764ba2); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        /* Save/Load Section */
+        .saves-section { margin-top: 10px; }
+        .save-item { display: flex; align-items: center; gap: 5px; padding: 6px 8px; background: #1e3a5f; border-radius: 4px; margin-bottom: 3px; font-size: 0.6em; cursor: pointer; }
+        .save-item:hover { background: #2a4a6f; }
+        .save-item.active { background: #3a5f8f; border-left: 3px solid #667eea; }
+        .save-item .name { flex: 1; font-weight: bold; }
+        .save-item .date { color: #888; font-size: 0.9em; }
+        .save-item .del { color: #e74c3c; padding: 2px 5px; border-radius: 3px; }
+        .save-item .del:hover { background: #e74c3c; color: #fff; }
+        .no-saves { color: #666; font-size: 0.65em; text-align: center; padding: 10px; }
+        
+        /* Modal */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: #16213e; border-radius: 10px; padding: 20px; max-width: 500px; width: 90%; border: 1px solid #2a3f5f; }
+        .modal h3 { color: #667eea; margin-bottom: 15px; font-size: 1em; }
+        .modal-buttons { display: flex; gap: 10px; margin-top: 15px; }
+        .modal-buttons button { flex: 1; padding: 10px; border: none; border-radius: 5px; cursor: pointer; font-size: 0.8em; }
+        .modal-buttons .cancel { background: #2a3f5f; color: #aaa; }
+        .modal-buttons .confirm { background: #27ae60; color: #fff; }
+        .modal-buttons .danger { background: #e74c3c; color: #fff; }
+        .modal input[type="text"] { width: 100%; padding: 10px; background: #1e3a5f; border: 1px solid #3a5f8f; border-radius: 5px; color: #fff; font-size: 0.9em; }
+        .modal .file-drop { border: 2px dashed #3a5f8f; border-radius: 8px; padding: 30px; text-align: center; margin: 10px 0; cursor: pointer; }
+        .modal .file-drop:hover { border-color: #667eea; background: rgba(102,126,234,0.1); }
+        .modal .file-drop.dragover { border-color: #27ae60; background: rgba(39,174,96,0.1); }
+        .modal .file-input { display: none; }
+        
+        /* Toast notification */
+        .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: #27ae60; color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 0.8em; z-index: 1001; opacity: 0; transition: opacity 0.3s; }
+        .toast.show { opacity: 1; }
+        .toast.error { background: #e74c3c; }
+    </style>
+</head>
+<body>
+<div class="header">
+    <div class="header-left">
+        <h1>🐘 Origami Elephant v5</h1>
+        <input type="text" class="design-name" id="design-name" value="My Elephant" placeholder="Design name...">
+    </div>
+    <div class="header-right">
+        <button onclick="showSaveModal()" class="save">💾 Save</button>
+        <button onclick="showLoadModal()">📂 Load</button>
+        <button onclick="exportDesign()">📤 Export</button>
+        <button onclick="showImportModal()">📥 Import</button>
+        <button onclick="newDesign()">🆕 New</button>
+        <button onclick="downloadAllSVG()" class="primary">📥 Patterns</button>
+    </div>
+</div>
+<div class="layout">
+    <div class="panel">
+        <div class="tabs">
+            <button class="tab active" id="tab-modules" onclick="setMainTab('modules')">🧩 Modules</button>
+            <button class="tab" id="tab-connections" onclick="setMainTab('connections')">🔗 Connections</button>
+        </div>
+        <div id="modules-content" class="tab-content active">
+            <h2>Select Module</h2>
+            <div class="module-grid" id="module-grid"></div>
+            <div id="module-config"></div>
+        </div>
+        <div id="connections-content" class="tab-content">
+            <h2>Select Connection</h2>
+            <div class="conn-list" id="conn-list"></div>
+            <div id="conn-config"></div>
+        </div>
+    </div>
+    <div class="canvas-area">
+        <canvas id="canvas"></canvas>
+        <div class="ctrl-group left-ctrl">
+            <button onclick="resetView()" title="Reset">🏠</button>
+            <button id="btn-labels" onclick="toggleLabels()" class="active" title="Labels">🏷️</button>
+            <button id="btn-conns" onclick="toggleConns()" class="active" title="Connections">🔗</button>
+            <button id="btn-zones" onclick="toggleZones()" class="active" title="Zones">📍</button>
+            <button id="btn-folds" onclick="toggleFolds()" class="active" title="Fold Lines">📐</button>
+        </div>
+        <div class="legend">
+            <div class="legend-item"><div class="legend-dot socket"></div>Socket</div>
+            <div class="legend-item"><div class="legend-dot sleeve"></div>Sleeve</div>
+            <div class="legend-item"><div class="legend-dot hinge"></div>Hinge</div>
+        </div>
+        <div class="view-btns">
+            <button class="active" onclick="setView('assembled',this)">Assembled</button>
+            <button onclick="setView('exploded',this)">Exploded</button>
+            <button onclick="setView('connections',this)">Connections</button>
+        </div>
+        <div class="ctrl-group right-ctrl">
+            <button onclick="doZoom(1.2)">+</button>
+            <div class="zoom-lbl" id="zoom-lbl">100%</div>
+            <button onclick="doZoom(0.8)">−</button>
+        </div>
+        <div class="info-box">
+            <div class="r"><span class="l">Selected:</span><span class="v" id="info-sel">Leg</span></div>
+            <div class="r"><span class="l">Shape:</span><span class="v" id="info-shape">cylinder</span></div>
+            <div class="r"><span class="l">Pattern:</span><span class="v conn" id="info-pattern">kresling</span></div>
+        </div>
+        <div class="fold-bar">
+            <span>Deploy</span>
+            <input type="range" id="fold" min="0" max="100" value="0">
+            <span>Fold</span>
+            <span class="pct" id="fold-pct">0%</span>
+            <button onclick="animate()">🔄</button>
+        </div>
+    </div>
+    <div class="panel">
+        <h2>📋 Pattern</h2>
+        <div class="pattern-wrap"><canvas id="pattern" width="260" height="180"></canvas></div>
+        <h2>🐘 Modules</h2>
+        <div id="mod-list"></div>
+        <h2>📊 Summary</h2>
+        <div class="summary">
+            <div class="sum-item full"><div class="v" id="tot-area">~1.2m²</div><div class="l">Total Material</div></div>
+            <div class="sum-item"><div class="v" id="tot-len">150cm</div><div class="l">Length</div></div>
+            <div class="sum-item"><div class="v" id="tot-h">95cm</div><div class="l">Height</div></div>
+        </div>
+        <h2 class="saves-section">💾 Saved Designs</h2>
+        <div id="saves-list"></div>
+    </div>
+</div>
+
+<!-- Save Modal -->
+<div class="modal-overlay" id="save-modal">
+    <div class="modal">
+        <h3>💾 Save Design</h3>
+        <input type="text" id="save-name-input" placeholder="Enter design name...">
+        <div class="modal-buttons">
+            <button class="cancel" onclick="closeSaveModal()">Cancel</button>
+            <button class="confirm" onclick="saveDesign()">Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- Load Modal -->
+<div class="modal-overlay" id="load-modal">
+    <div class="modal">
+        <h3>📂 Load Design</h3>
+        <div id="load-list" style="max-height: 300px; overflow-y: auto;"></div>
+        <div class="modal-buttons">
+            <button class="cancel" onclick="closeLoadModal()">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Import Modal -->
+<div class="modal-overlay" id="import-modal">
+    <div class="modal">
+        <h3>📥 Import Design File</h3>
+        <div class="file-drop" id="file-drop" onclick="document.getElementById('file-input').click()">
+            <div style="font-size: 2em; margin-bottom: 10px;">📁</div>
+            <div>Drop .elephant file here or click to browse</div>
+        </div>
+        <input type="file" class="file-input" id="file-input" accept=".elephant,.json">
+        <div class="modal-buttons">
+            <button class="cancel" onclick="closeImportModal()">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirm Modal -->
+<div class="modal-overlay" id="delete-modal">
+    <div class="modal">
+        <h3>🗑️ Delete Design</h3>
+        <p style="color: #aaa; font-size: 0.85em;">Are you sure you want to delete "<span id="delete-name"></span>"?</p>
+        <div class="modal-buttons">
+            <button class="cancel" onclick="closeDeleteModal()">Cancel</button>
+            <button class="danger" onclick="confirmDelete()">Delete</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================
+// DEFAULT DATA
+// ============================================
+const DEFAULT_MODULES = {
+    leg: { name:'Leg', icon:'🦵', color:'#3498db', qty:4, shape:'cylinder', pattern:'kresling', p:{ baseRadius:12, topRadius:10, height:50, sides:6, segments:4, angle:30 }},
+    body: { name:'Body', icon:'📦', color:'#e74c3c', qty:1, shape:'ellipsoid', pattern:'miura', p:{ width:50, height:45, depth:70, sides:8, segments:4, angle:45 }},
+    head: { name:'Head', icon:'🗿', color:'#9b59b6', qty:1, shape:'sphere', pattern:'yoshimura', p:{ radius:25, sides:8, segments:4, angle:40 }},
+    trunk: { name:'Trunk', icon:'🌀', color:'#2ecc71', qty:1, shape:'cone', pattern:'kresling', p:{ baseRadius:12, tipRadius:4, length:60, sides:6, segments:6, angle:25 }},
+    ear: { name:'Ear', icon:'👂', color:'#f39c12', qty:2, shape:'flat', pattern:'accordion', p:{ width:35, height:40, segments:6, angle:90 }},
+    tail: { name:'Tail', icon:'〰️', color:'#1abc9c', qty:1, shape:'cone', pattern:'accordion', p:{ baseRadius:4, tipRadius:2, length:30, sides:4, segments:8, angle:90 }}
+};
+
+const DEFAULT_CONNECTIONS = {
+    'leg-body': { name:'Legs → Body', from:'leg', to:'body', type:'socket', p:{ flangeW:3, flangeH:2, socketD:2, tol:0.3 }},
+    'head-body': { name:'Head → Body', from:'head', to:'body', type:'sleeve', p:{ overlap:5, inner:'head', taper:5 }},
+    'trunk-head': { name:'Trunk → Head', from:'trunk', to:'head', type:'sleeve', p:{ overlap:4, inner:'trunk', taper:3 }},
+    'ear-head': { name:'Ears → Head', from:'ear', to:'head', type:'hinge', p:{ hingeW:2, foldAngle:90, reinforce:true }},
+    'tail-body': { name:'Tail → Body', from:'tail', to:'body', type:'sleeve', p:{ overlap:3, inner:'tail', taper:2 }}
+};
+
+// ============================================
+// STATE
+// ============================================
+let M = JSON.parse(JSON.stringify(DEFAULT_MODULES));
+let C = JSON.parse(JSON.stringify(DEFAULT_CONNECTIONS));
+let currentDesignId = null;
+let deleteTargetId = null;
+
+let curMod = 'leg', curConn = 'leg-body', mainTab = 'modules', view = 'assembled';
+let foldAmt = 0, zoomLvl = 1, rot = {x: 0.3, y: 0.3}, pan = {x: 0, y: 0};
+let dragging = false, lastM = {x: 0, y: 0}, animId = null;
+let showLabels = true, showConns = true, showZones = true, showFolds = true;
+
+// ============================================
+// SAVE/LOAD SYSTEM
+// ============================================
+function getDesignData() {
+    return {
+        name: document.getElementById('design-name').value || 'Untitled',
+        version: 5,
+        created: new Date().toISOString(),
+        modules: JSON.parse(JSON.stringify(M)),
+        connections: JSON.parse(JSON.stringify(C))
+    };
+}
+
+function loadDesignData(data) {
+    if (data.modules) M = JSON.parse(JSON.stringify(data.modules));
+    if (data.connections) C = JSON.parse(JSON.stringify(data.connections));
+    if (data.name) document.getElementById('design-name').value = data.name;
+    
+    renderModuleGrid();
+    renderConnList();
+    renderModuleConfig();
+    renderSavesList();
+    updateAll();
+}
+
+function getSavedDesigns() {
+    try {
+        return JSON.parse(localStorage.getItem('elephantDesigns') || '{}');
+    } catch (e) {
+        return {};
+    }
+}
+
+function saveToStorage(id, data) {
+    const designs = getSavedDesigns();
+    designs[id] = data;
+    localStorage.setItem('elephantDesigns', JSON.stringify(designs));
+}
+
+function deleteFromStorage(id) {
+    const designs = getSavedDesigns();
+    delete designs[id];
+    localStorage.setItem('elephantDesigns', JSON.stringify(designs));
+}
+
+// Save Modal
+function showSaveModal() {
+    document.getElementById('save-name-input').value = document.getElementById('design-name').value;
+    document.getElementById('save-modal').classList.add('active');
+    document.getElementById('save-name-input').focus();
+}
+
+function closeSaveModal() {
+    document.getElementById('save-modal').classList.remove('active');
+}
+
+function saveDesign() {
+    const name = document.getElementById('save-name-input').value.trim() || 'Untitled';
+    const id = currentDesignId || 'design_' + Date.now();
+    const data = getDesignData();
+    data.name = name;
+    data.id = id;
+    
+    saveToStorage(id, data);
+    currentDesignId = id;
+    document.getElementById('design-name').value = name;
+    
+    closeSaveModal();
+    renderSavesList();
+    showToast('Design saved: ' + name);
+}
+
+// Load Modal
+function showLoadModal() {
+    const designs = getSavedDesigns();
+    const list = document.getElementById('load-list');
+    
+    if (Object.keys(designs).length === 0) {
+        list.innerHTML = '<div class="no-saves">No saved designs yet</div>';
+    } else {
+        let html = '';
+        Object.entries(designs).sort((a, b) => new Date(b[1].created) - new Date(a[1].created)).forEach(([id, d]) => {
+            const date = new Date(d.created).toLocaleDateString();
+            html += '<div class="save-item" onclick="loadDesignById(\'' + id + '\')">';
+            html += '<span class="name">' + d.name + '</span>';
+            html += '<span class="date">' + date + '</span>';
+            html += '</div>';
+        });
+        list.innerHTML = html;
+    }
+    
+    document.getElementById('load-modal').classList.add('active');
+}
+
+function closeLoadModal() {
+    document.getElementById('load-modal').classList.remove('active');
+}
+
+function loadDesignById(id) {
+    const designs = getSavedDesigns();
+    if (designs[id]) {
+        loadDesignData(designs[id]);
+        currentDesignId = id;
+        closeLoadModal();
+        showToast('Loaded: ' + designs[id].name);
+    }
+}
+
+// Delete Modal
+function showDeleteModal(id, name) {
+    deleteTargetId = id;
+    document.getElementById('delete-name').textContent = name;
+    document.getElementById('delete-modal').classList.add('active');
+}
+
+function closeDeleteModal() {
+    document.getElementById('delete-modal').classList.remove('active');
+    deleteTargetId = null;
+}
+
+function confirmDelete() {
+    if (deleteTargetId) {
+        deleteFromStorage(deleteTargetId);
+        if (currentDesignId === deleteTargetId) {
+            currentDesignId = null;
+        }
+        renderSavesList();
+        showToast('Design deleted', true);
+    }
+    closeDeleteModal();
+}
+
+// Export/Import
+function exportDesign() {
+    const data = getDesignData();
+    const json = JSON.stringify(data, null, 2);
+    const blob = new Blob([json], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (data.name || 'elephant') + '.elephant';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Design exported');
+}
+
+function showImportModal() {
+    document.getElementById('import-modal').classList.add('active');
+}
+
+function closeImportModal() {
+    document.getElementById('import-modal').classList.remove('active');
+}
+
+function importDesign(file) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = JSON.parse(e.target.result);
+            if (data.modules) {
+                loadDesignData(data);
+                currentDesignId = null;
+                closeImportModal();
+                showToast('Design imported: ' + (data.name || 'Untitled'));
+            } else {
+                showToast('Invalid design file', true);
+            }
+        } catch (err) {
+            showToast('Failed to parse file', true);
+        }
+    };
+    reader.readAsText(file);
+}
+
+// New Design
+function newDesign() {
+    if (confirm('Create new design? Unsaved changes will be lost.')) {
+        M = JSON.parse(JSON.stringify(DEFAULT_MODULES));
+        C = JSON.parse(JSON.stringify(DEFAULT_CONNECTIONS));
+        currentDesignId = null;
+        document.getElementById('design-name').value = 'New Elephant';
+        renderModuleGrid();
+        renderConnList();
+        renderModuleConfig();
+        updateAll();
+        showToast('New design created');
+    }
+}
+
+// Saves List in sidebar
+function renderSavesList() {
+    const designs = getSavedDesigns();
+    const container = document.getElementById('saves-list');
+    
+    if (Object.keys(designs).length === 0) {
+        container.innerHTML = '<div class="no-saves">No saved designs</div>';
+        return;
+    }
+    
+    let html = '';
+    Object.entries(designs).sort((a, b) => new Date(b[1].created) - new Date(a[1].created)).slice(0, 5).forEach(([id, d]) => {
+        const active = id === currentDesignId ? 'active' : '';
+        const date = new Date(d.created).toLocaleDateString();
+        html += '<div class="save-item ' + active + '">';
+        html += '<span class="name" onclick="loadDesignById(\'' + id + '\')">' + d.name + '</span>';
+        html += '<span class="date">' + date + '</span>';
+        html += '<span class="del" onclick="event.stopPropagation();showDeleteModal(\'' + id + '\',\'' + d.name + '\')">✕</span>';
+        html += '</div>';
+    });
+    container.innerHTML = html;
+}
+
+// Toast notification
+function showToast(msg, isError) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.className = 'toast show' + (isError ? ' error' : '');
+    setTimeout(() => toast.className = 'toast', 2500);
+}
+
+// File drop handling
+document.addEventListener('DOMContentLoaded', function() {
+    const dropZone = document.getElementById('file-drop');
+    const fileInput = document.getElementById('file-input');
+    
+    dropZone.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+    });
+    
+    dropZone.addEventListener('dragleave', function() {
+        dropZone.classList.remove('dragover');
+    });
+    
+    dropZone.addEventListener('drop', function(e) {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length > 0) {
+            importDesign(e.dataTransfer.files[0]);
+        }
+    });
+    
+    fileInput.addEventListener('change', function() {
+        if (fileInput.files.length > 0) {
+            importDesign(fileInput.files[0]);
+        }
+    });
+});
+
+// ============================================
+// INIT & UI
+// ============================================
+function init() {
+    initCanvas();
+    renderModuleGrid();
+    renderConnList();
+    renderModuleConfig();
+    renderSavesList();
+    updateAll();
+    
+    // Auto-load last design if exists
+    const designs = getSavedDesigns();
+    const lastId = localStorage.getItem('lastDesignId');
+    if (lastId && designs[lastId]) {
+        loadDesignData(designs[lastId]);
+        currentDesignId = lastId;
+    }
+}
+
+function initCanvas() {
+    const c = document.getElementById('canvas');
+    function resize() { c.width = c.parentElement.clientWidth; c.height = c.parentElement.clientHeight; updateAll(); }
+    resize();
+    window.addEventListener('resize', resize);
+    c.addEventListener('mousedown', e => { dragging = true; lastM = {x: e.clientX, y: e.clientY}; });
+    c.addEventListener('mousemove', e => {
+        if (!dragging) return;
+        rot.y += (e.clientX - lastM.x) * 0.005;
+        rot.x += (e.clientY - lastM.y) * 0.003;
+        rot.x = Math.max(-0.8, Math.min(1.2, rot.x));
+        lastM = {x: e.clientX, y: e.clientY};
+        updateAll();
+    });
+    c.addEventListener('mouseup', () => dragging = false);
+    c.addEventListener('mouseleave', () => dragging = false);
+    c.addEventListener('wheel', e => { e.preventDefault(); doZoom(e.deltaY > 0 ? 0.9 : 1.1); });
+}
+
+function setMainTab(tab) {
+    mainTab = tab;
+    document.getElementById('tab-modules').classList.toggle('active', tab === 'modules');
+    document.getElementById('tab-connections').classList.toggle('active', tab === 'connections');
+    document.getElementById('modules-content').classList.toggle('active', tab === 'modules');
+    document.getElementById('connections-content').classList.toggle('active', tab === 'connections');
+    if (tab === 'connections') renderConnConfig();
+    updateAll();
+}
+
+function renderModuleGrid() {
+    let h = '';
+    Object.entries(M).forEach(([id, m]) => {
+        h += '<div class="module-btn ' + (id === curMod ? 'active' : '') + '" onclick="selectMod(\'' + id + '\')"><span class="icon">' + m.icon + '</span>' + m.name + '</div>';
+    });
+    document.getElementById('module-grid').innerHTML = h;
+}
+
+function selectMod(id) {
+    curMod = id;
+    renderModuleGrid();
+    renderModuleConfig();
+    updateAll();
+}
+
+function renderModuleConfig() {
+    const m = M[curMod];
+    const conns = Object.values(C).filter(c => c.from === curMod || c.to === curMod);
+    let ch = conns.map(c => '<div style="font-size:0.6em;color:#888;padding:2px 0;">' + (c.from === curMod ? '↗' : '↙') + ' ' + c.name + ' (' + c.type + ')</div>').join('');
+    
+    let h = '<div class="config"><h3>' + m.icon + ' ' + m.name + ' (×' + m.qty + ')</h3>';
+    h += '<div class="row"><label>Shape</label><select onchange="M[\'' + curMod + '\'].shape=this.value;updateAll()">';
+    ['cylinder','cone','box','ellipsoid','sphere','flat'].forEach(s => {
+        h += '<option ' + (m.shape === s ? 'selected' : '') + '>' + s + '</option>';
+    });
+    h += '</select></div>';
+    h += '<div class="row"><label>Pattern</label><select onchange="M[\'' + curMod + '\'].pattern=this.value;updateAll()">';
+    ['kresling','miura','yoshimura','accordion'].forEach(p => {
+        h += '<option ' + (m.pattern === p ? 'selected' : '') + '>' + p + '</option>';
+    });
+    h += '</select></div></div>';
+    h += '<div class="config"><h3>📐 Dimensions</h3>' + renderParams(m.p, curMod) + '</div>';
+    h += '<div class="config"><h3>🔗 Connections</h3>' + (ch || '<span style="font-size:0.6em;color:#666">None</span>') + '</div>';
+    
+    document.getElementById('module-config').innerHTML = h;
+}
+
+function renderParams(p, modId) {
+    const defs = {
+        baseRadius: {l:'Base R', min:2, max:50}, topRadius: {l:'Top R', min:2, max:50},
+        tipRadius: {l:'Tip R', min:1, max:30}, radius: {l:'Radius', min:5, max:50},
+        height: {l:'Height', min:10, max:100}, length: {l:'Length', min:10, max:100},
+        width: {l:'Width', min:10, max:100}, depth: {l:'Depth', min:10, max:100},
+        sides: {l:'Sides', min:4, max:16, s:1}, segments: {l:'Segments', min:2, max:12, s:1},
+        angle: {l:'Angle', min:15, max:90, u:'°'}
+    };
+    let html = '';
+    Object.entries(p).forEach(([k, v]) => {
+        const d = defs[k]; if (!d) return;
+        const u = d.u || (k === 'sides' || k === 'segments' ? '' : 'cm');
+        html += '<div class="row"><label>' + d.l + '</label><input type="range" min="' + d.min + '" max="' + d.max + '" step="' + (d.s || 1) + '" value="' + v + '" onchange="setModP(\'' + modId + '\',\'' + k + '\',this.value)"><span class="val">' + v + u + '</span></div>';
+    });
+    return html;
+}
+
+function setModP(mod, key, val) { M[mod].p[key] = parseFloat(val); renderModuleConfig(); updateAll(); }
+
+function renderConnList() {
+    let h = '';
+    Object.entries(C).forEach(([id, c]) => {
+        const fm = M[c.from], tm = M[c.to];
+        h += '<div class="conn-item ' + (id === curConn ? 'active' : '') + '" onclick="selectConn(\'' + id + '\')">';
+        h += '<div class="icons"><span>' + fm.icon + '</span><span class="arrow">→</span><span>' + tm.icon + '</span></div>';
+        h += '<div class="info"><div class="name">' + c.name + '</div><div class="type">' + c.type + '</div></div>';
+        h += '<span class="badge ' + c.type + '">' + c.type + '</span></div>';
+    });
+    document.getElementById('conn-list').innerHTML = h;
+}
+
+function selectConn(id) { curConn = id; renderConnList(); renderConnConfig(); updateAll(); }
+
+function renderConnConfig() {
+    const c = C[curConn], p = c.p;
+    let params = '';
+    if (c.type === 'socket') {
+        params = connRow('flangeW','Flange W',p.flangeW,1,10,'cm') + connRow('flangeH','Flange H',p.flangeH,1,5,'cm') +
+                 connRow('socketD','Socket D',p.socketD,1,5,'cm') + connRow('tol','Tolerance',p.tol,0.1,1,'cm',0.1);
+    } else if (c.type === 'sleeve') {
+        params = connRow('overlap','Overlap',p.overlap,2,15,'cm') + connRow('taper','Taper',p.taper,0,15,'°') +
+                 '<div class="row"><label>Inner</label><span class="val">' + M[p.inner].name + '</span></div>';
+    } else if (c.type === 'hinge') {
+        params = connRow('hingeW','Hinge W',p.hingeW,1,5,'cm') + connRow('foldAngle','Fold',p.foldAngle,45,180,'°') +
+                 '<div class="row"><label>Reinforce</label><input type="checkbox" ' + (p.reinforce?'checked':'') + ' onchange="C[\'' + curConn + '\'].p.reinforce=this.checked;updateAll()"></div>';
+    }
+    let h = '<div class="config conn-config"><h3>🔗 ' + c.name + '</h3>';
+    h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:1.3em">' + M[c.from].icon + '</span><span style="color:#f39c12">→</span><span style="font-size:1.3em">' + M[c.to].icon + '</span><span class="badge ' + c.type + '" style="margin-left:auto">' + c.type + '</span></div></div>';
+    h += '<div class="config"><h3>⚙️ Parameters</h3>' + params + '</div>';
+    document.getElementById('conn-config').innerHTML = h;
+}
+
+function connRow(key, label, val, min, max, unit, step) {
+    return '<div class="row"><label>' + label + '</label><input type="range" min="' + min + '" max="' + max + '" step="' + (step||1) + '" value="' + val + '" onchange="setConnP(\'' + curConn + '\',\'' + key + '\',this.value)"><span class="val">' + val + unit + '</span></div>';
+}
+
+function setConnP(conn, key, val) { C[conn].p[key] = parseFloat(val); renderConnConfig(); updateAll(); }
+
+// ============================================
+// 3D RENDERING (Same as v4)
+// ============================================
+function proj(x, y, z, cx, cy, s) {
+    let rx = x, ry = y, rz = z;
+    const cX = Math.cos(rot.x), sX = Math.sin(rot.x), cY = Math.cos(rot.y), sY = Math.sin(rot.y);
+    let ty = ry * cX - rz * sX; rz = ry * sX + rz * cX; ry = ty;
+    let tx = rx * cY + rz * sY; rz = -rx * sY + rz * cY; rx = tx;
+    return {x: cx + rx * s * zoomLvl + pan.x, y: cy - ry * s * zoomLvl + pan.y, d: rz};
+}
+
+function genCylinder(pos, baseR, topR, height, sides, segments, fold) {
+    const faces = [], foldedH = height * (1 - fold * 0.7), segH = foldedH / segments;
+    for (let seg = 0; seg < segments; seg++) {
+        const y0 = pos.y + seg * segH, y1 = pos.y + (seg + 1) * segH;
+        const t0 = seg / segments, t1 = (seg + 1) / segments;
+        const r0 = baseR + (topR - baseR) * t0, r1 = baseR + (topR - baseR) * t1;
+        const twist0 = fold * 0.5 * seg, twist1 = fold * 0.5 * (seg + 1);
+        for (let i = 0; i < sides; i++) {
+            const a0 = (i / sides) * Math.PI * 2 + twist0, a1 = ((i + 1) / sides) * Math.PI * 2 + twist0;
+            const a2 = (i / sides) * Math.PI * 2 + twist1, a3 = ((i + 1) / sides) * Math.PI * 2 + twist1;
+            faces.push({verts: [
+                {x: pos.x + Math.cos(a0) * r0, y: y0, z: pos.z + Math.sin(a0) * r0},
+                {x: pos.x + Math.cos(a1) * r0, y: y0, z: pos.z + Math.sin(a1) * r0},
+                {x: pos.x + Math.cos(a3) * r1, y: y1, z: pos.z + Math.sin(a3) * r1},
+                {x: pos.x + Math.cos(a2) * r1, y: y1, z: pos.z + Math.sin(a2) * r1}
+            ], seg: seg});
+        }
+    }
+    const topVerts = [], botVerts = [];
+    for (let i = 0; i < sides; i++) {
+        const a = (i / sides) * Math.PI * 2 + fold * 0.5 * segments;
+        topVerts.push({x: pos.x + Math.cos(a) * topR, y: pos.y + foldedH, z: pos.z + Math.sin(a) * topR});
+    }
+    for (let i = sides - 1; i >= 0; i--) {
+        const a = (i / sides) * Math.PI * 2;
+        botVerts.push({x: pos.x + Math.cos(a) * baseR, y: pos.y, z: pos.z + Math.sin(a) * baseR});
+    }
+    faces.push({verts: topVerts, cap: true}, {verts: botVerts, cap: true});
+    return faces;
+}
+
+function genSphere(pos, radius, sides, segments, fold) {
+    const faces = [], r = radius * (1 - fold * 0.3), vSegs = Math.max(4, segments), hSegs = sides;
+    for (let v = 0; v < vSegs; v++) {
+        const phi0 = (v / vSegs) * Math.PI, phi1 = ((v + 1) / vSegs) * Math.PI;
+        const y0 = pos.y + r + Math.cos(phi0) * r, y1 = pos.y + r + Math.cos(phi1) * r;
+        const r0 = Math.sin(phi0) * r, r1 = Math.sin(phi1) * r;
+        for (let h = 0; h < hSegs; h++) {
+            const theta0 = (h / hSegs) * Math.PI * 2, theta1 = ((h + 1) / hSegs) * Math.PI * 2;
+            const p0 = {x: pos.x + Math.cos(theta0) * r0, y: y0, z: pos.z + Math.sin(theta0) * r0};
+            const p1 = {x: pos.x + Math.cos(theta1) * r0, y: y0, z: pos.z + Math.sin(theta1) * r0};
+            const p2 = {x: pos.x + Math.cos(theta1) * r1, y: y1, z: pos.z + Math.sin(theta1) * r1};
+            const p3 = {x: pos.x + Math.cos(theta0) * r1, y: y1, z: pos.z + Math.sin(theta0) * r1};
+            if (v === 0) faces.push({verts: [p0, p2, p3], seg: v});
+            else if (v === vSegs - 1) faces.push({verts: [p0, p1, p2], seg: v});
+            else faces.push({verts: [p0, p1, p2, p3], seg: v});
+        }
+    }
+    return faces;
+}
+
+function genEllipsoid(pos, width, height, depth, sides, segments, fold) {
+    const faces = [], h = height * (1 - fold * 0.5), vSegs = Math.max(4, segments), hSegs = sides;
+    const rx = width / 2, ry = h / 2, rz = depth / 2;
+    for (let v = 0; v < vSegs; v++) {
+        const phi0 = (v / vSegs) * Math.PI, phi1 = ((v + 1) / vSegs) * Math.PI;
+        const cy0 = Math.cos(phi0), sy0 = Math.sin(phi0), cy1 = Math.cos(phi1), sy1 = Math.sin(phi1);
+        for (let hh = 0; hh < hSegs; hh++) {
+            const theta0 = (hh / hSegs) * Math.PI * 2, theta1 = ((hh + 1) / hSegs) * Math.PI * 2;
+            const ct0 = Math.cos(theta0), st0 = Math.sin(theta0), ct1 = Math.cos(theta1), st1 = Math.sin(theta1);
+            const p0 = {x: pos.x + ct0 * sy0 * rx, y: pos.y + ry + cy0 * ry, z: pos.z + st0 * sy0 * rz};
+            const p1 = {x: pos.x + ct1 * sy0 * rx, y: pos.y + ry + cy0 * ry, z: pos.z + st1 * sy0 * rz};
+            const p2 = {x: pos.x + ct1 * sy1 * rx, y: pos.y + ry + cy1 * ry, z: pos.z + st1 * sy1 * rz};
+            const p3 = {x: pos.x + ct0 * sy1 * rx, y: pos.y + ry + cy1 * ry, z: pos.z + st0 * sy1 * rz};
+            if (v === 0) faces.push({verts: [p0, p2, p3], seg: v});
+            else if (v === vSegs - 1) faces.push({verts: [p0, p1, p2], seg: v});
+            else faces.push({verts: [p0, p1, p2, p3], seg: v});
+        }
+    }
+    return faces;
+}
+
+function genBox(pos, width, height, depth, segments, fold) {
+    const faces = [], h = height * (1 - fold * 0.6), hw = width / 2, hd = depth / 2, segH = h / segments;
+    const sides = [{dx:0,dz:-hd,w:width},{dx:0,dz:hd,w:width},{dx:-hw,dz:0,w:depth},{dx:hw,dz:0,w:depth}];
+    sides.forEach((side, si) => {
+        for (let seg = 0; seg < segments; seg++) {
+            const y0 = pos.y + seg * segH, y1 = pos.y + (seg + 1) * segH, hw2 = side.w / 2;
+            const offset = (fold * 3) * ((seg % 2) * 2 - 1);
+            let p0, p1, p2, p3;
+            if (si < 2) {
+                p0 = {x: pos.x - hw2 + offset, y: y0, z: pos.z + side.dz};
+                p1 = {x: pos.x + hw2 + offset, y: y0, z: pos.z + side.dz};
+                p2 = {x: pos.x + hw2 - offset, y: y1, z: pos.z + side.dz};
+                p3 = {x: pos.x - hw2 - offset, y: y1, z: pos.z + side.dz};
+            } else {
+                p0 = {x: pos.x + side.dx, y: y0, z: pos.z - hw2 + offset};
+                p1 = {x: pos.x + side.dx, y: y0, z: pos.z + hw2 + offset};
+                p2 = {x: pos.x + side.dx, y: y1, z: pos.z + hw2 - offset};
+                p3 = {x: pos.x + side.dx, y: y1, z: pos.z - hw2 - offset};
+            }
+            faces.push({verts: [p0, p1, p2, p3], seg: seg});
+        }
+    });
+    faces.push({verts: [{x:pos.x-hw,y:pos.y+h,z:pos.z-hd},{x:pos.x+hw,y:pos.y+h,z:pos.z-hd},{x:pos.x+hw,y:pos.y+h,z:pos.z+hd},{x:pos.x-hw,y:pos.y+h,z:pos.z+hd}], cap: true});
+    faces.push({verts: [{x:pos.x-hw,y:pos.y,z:pos.z+hd},{x:pos.x+hw,y:pos.y,z:pos.z+hd},{x:pos.x+hw,y:pos.y,z:pos.z-hd},{x:pos.x-hw,y:pos.y,z:pos.z-hd}], cap: true});
+    return faces;
+}
+
+function genFlat(pos, width, height, segments, fold) {
+    const faces = [], h = height * (1 - fold * 0.85), segH = h / segments, thick = 2;
+    for (let seg = 0; seg < segments; seg++) {
+        const y0 = pos.y + seg * segH, y1 = pos.y + (seg + 1) * segH;
+        const zOff0 = (seg % 2) * fold * 8, zOff1 = ((seg + 1) % 2) * fold * 8;
+        faces.push({verts: [{x:pos.x-width/2,y:y0,z:pos.z+zOff0},{x:pos.x+width/2,y:y0,z:pos.z+zOff0},{x:pos.x+width/2,y:y1,z:pos.z+zOff1},{x:pos.x-width/2,y:y1,z:pos.z+zOff1}], seg: seg});
+        faces.push({verts: [{x:pos.x+width/2,y:y0,z:pos.z+zOff0-thick},{x:pos.x-width/2,y:y0,z:pos.z+zOff0-thick},{x:pos.x-width/2,y:y1,z:pos.z+zOff1-thick},{x:pos.x+width/2,y:y1,z:pos.z+zOff1-thick}], seg: seg});
+    }
+    return faces;
+}
+
+function draw3D(canvas) {
+    const ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height;
+    ctx.fillStyle = '#070a10'; ctx.fillRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2, sc = Math.min(w, h) * 0.018;
+    
+    ctx.strokeStyle = '#1a2a4a'; ctx.lineWidth = 0.5;
+    for (let i = -150; i <= 150; i += 30) {
+        let p1 = proj(i, 0, -150, cx, cy, sc), p2 = proj(i, 0, 150, cx, cy, sc);
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        p1 = proj(-150, 0, i, cx, cy, sc); p2 = proj(150, 0, i, cx, cy, sc);
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    }
+    
+    const positions = getPositions(), fold = foldAmt / 100;
+    let allFaces = [];
+    
+    Object.entries(positions).forEach(([modId, posList]) => {
+        const m = M[modId];
+        posList.forEach(pos => {
+            const faces = generateModuleFaces(m, pos, fold);
+            const sel = (mainTab === 'modules' && modId === curMod) || (mainTab === 'connections' && (C[curConn].from === modId || C[curConn].to === modId));
+            faces.forEach(face => {
+                let sumD = 0;
+                face.verts.forEach(v => { sumD += proj(v.x, v.y, v.z, cx, cy, sc).d; });
+                allFaces.push({face, depth: sumD / face.verts.length, color: m.color, sel, pattern: m.pattern, pos});
+            });
+        });
+    });
+    
+    allFaces.sort((a, b) => a.depth - b.depth);
+    if (showConns) drawConnLines(ctx, positions, cx, cy, sc);
+    allFaces.forEach(item => drawFace(ctx, item.face, item.color, item.sel, cx, cy, sc, item.pattern));
+    
+    if (showLabels) {
+        Object.entries(positions).forEach(([modId, posList]) => {
+            const m = M[modId];
+            posList.forEach(pos => {
+                const hh = getModuleHeight(m, fold);
+                const lp = proj(pos.x, pos.y + hh + 8, pos.z, cx, cy, sc);
+                const sel = (mainTab === 'modules' && modId === curMod);
+                ctx.fillStyle = sel ? '#fff' : '#aaa';
+                ctx.font = sel ? 'bold 10px sans-serif' : '9px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(pos.l, lp.x, lp.y);
+            });
+        });
+    }
+}
+
+function generateModuleFaces(m, pos, fold) {
+    const p = m.p;
+    switch (m.shape) {
+        case 'cylinder': return genCylinder(pos, p.baseRadius||12, p.topRadius||p.baseRadius||12, p.height||50, p.sides||6, p.segments||4, fold);
+        case 'cone': return genCylinder(pos, p.baseRadius||12, p.tipRadius||4, p.length||p.height||50, p.sides||6, p.segments||6, fold);
+        case 'sphere': return genSphere(pos, p.radius||25, p.sides||8, p.segments||4, fold);
+        case 'ellipsoid': return genEllipsoid(pos, p.width||50, p.height||45, p.depth||70, p.sides||8, p.segments||4, fold);
+        case 'box': return genBox(pos, p.width||50, p.height||50, p.depth||50, p.segments||4, fold);
+        case 'flat': return genFlat(pos, p.width||35, p.height||40, p.segments||6, fold);
+        default: return genBox(pos, 30, 30, 30, 4, fold);
+    }
+}
+
+function getModuleHeight(m, fold) {
+    const p = m.p;
+    switch (m.shape) {
+        case 'cylinder': return (p.height||50) * (1 - fold * 0.7);
+        case 'cone': return (p.length||p.height||50) * (1 - fold * 0.7);
+        case 'sphere': return (p.radius||25) * 2 * (1 - fold * 0.3);
+        case 'ellipsoid': return (p.height||45) * (1 - fold * 0.5);
+        case 'box': return (p.height||50) * (1 - fold * 0.6);
+        case 'flat': return (p.height||40) * (1 - fold * 0.85);
+        default: return 30;
+    }
+}
+
+function drawFace(ctx, face, color, sel, cx, cy, sc, pattern) {
+    const pts = face.verts.map(v => proj(v.x, v.y, v.z, cx, cy, sc));
+    const avgD = pts.reduce((s, p) => s + p.d, 0) / pts.length;
+    const bright = 30 + avgD * 0.5 + (face.cap ? 10 : 0);
+    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    ctx.fillStyle = adjCol(color, bright); ctx.fill();
+    ctx.strokeStyle = sel ? '#fff' : adjCol(color, bright + 30);
+    ctx.lineWidth = sel ? 2 : 0.8; ctx.stroke();
+    if (showFolds && !face.cap && face.seg !== undefined) drawFoldPattern(ctx, pts, pattern, face.seg, color, bright);
+}
+
+function drawFoldPattern(ctx, pts, pattern, seg, color, bright) {
+    ctx.strokeStyle = adjCol(color, bright + 50); ctx.lineWidth = 0.5; ctx.setLineDash([2, 2]);
+    if (pattern === 'kresling' && pts.length >= 4) {
+        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[2].x, pts[2].y); ctx.stroke();
+    } else if (pattern === 'miura' && pts.length >= 4) {
+        const mx = (pts[0].x + pts[1].x + pts[2].x + pts[3].x) / 4, my = (pts[0].y + pts[1].y + pts[2].y + pts[3].y) / 4;
+        ctx.beginPath(); ctx.moveTo((pts[0].x + pts[3].x)/2, (pts[0].y + pts[3].y)/2); ctx.lineTo(mx, my); ctx.lineTo((pts[1].x + pts[2].x)/2, (pts[1].y + pts[2].y)/2); ctx.stroke();
+    } else if (pattern === 'yoshimura' && pts.length >= 4) {
+        const mx = (pts[0].x + pts[1].x + pts[2].x + pts[3].x) / 4, my = (pts[0].y + pts[1].y + pts[2].y + pts[3].y) / 4;
+        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(mx, my); ctx.moveTo(pts[2].x, pts[2].y); ctx.lineTo(mx, my); ctx.stroke();
+    } else if (pattern === 'accordion') {
+        ctx.beginPath(); ctx.moveTo((pts[0].x + pts[3].x)/2, (pts[0].y + pts[3].y)/2); ctx.lineTo((pts[1].x + pts[2].x)/2, (pts[1].y + pts[2].y)/2); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+}
+
+function getPositions() {
+    const exp = view === 'exploded' ? 50 : (view === 'connections' ? 30 : 0), bodyY = 40;
+    return {
+        leg: [{x:-24-exp*0.4,y:0,z:-30,l:'FL'},{x:24+exp*0.4,y:0,z:-30,l:'FR'},{x:-24-exp*0.4,y:0,z:30,l:'BL'},{x:24+exp*0.4,y:0,z:30,l:'BR'}],
+        body: [{x:0,y:bodyY+exp*0.2,z:0,l:'Body'}], head: [{x:0,y:bodyY+18+exp*0.15,z:-58-exp*0.8,l:'Head'}],
+        trunk: [{x:0,y:bodyY+8,z:-90-exp*1.2,l:'Trunk'}], ear: [{x:-38-exp*0.6,y:bodyY+28,z:-52,l:'L-Ear'},{x:38+exp*0.6,y:bodyY+28,z:-52,l:'R-Ear'}],
+        tail: [{x:0,y:bodyY+18,z:58+exp*0.8,l:'Tail'}]
+    };
+}
+
+function drawConnLines(ctx, pos, cx, cy, sc) {
+    ctx.setLineDash([5, 4]); ctx.lineWidth = 2;
+    Object.values(C).forEach(c => {
+        const fp = pos[c.from], tp = pos[c.to]; if (!fp || !tp) return;
+        ctx.strokeStyle = connColor(c.type);
+        if (c.type === 'socket') {
+            const legH = getModuleHeight(M.leg, foldAmt/100);
+            [{x:-22,z:-28},{x:22,z:-28},{x:-22,z:28},{x:22,z:28}].forEach((sock, i) => {
+                const p1 = proj(fp[i].x, fp[i].y + legH, fp[i].z, cx, cy, sc);
+                const p2 = proj(sock.x, tp[0].y - 18, sock.z, cx, cy, sc);
+                ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+            });
+        } else if (c.type === 'sleeve') {
+            const f = fp[0], t = tp[0]; let p1, p2;
+            if (c.from === 'head') { p1 = proj(f.x, f.y+25, f.z+25, cx, cy, sc); p2 = proj(t.x, t.y, t.z-35, cx, cy, sc); }
+            else if (c.from === 'trunk') { p1 = proj(f.x, f.y+15, f.z+30, cx, cy, sc); p2 = proj(t.x, t.y, t.z-25, cx, cy, sc); }
+            else if (c.from === 'tail') { p1 = proj(f.x, f.y, f.z-15, cx, cy, sc); p2 = proj(t.x, t.y, t.z+35, cx, cy, sc); }
+            if (p1 && p2) { ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); }
+        } else if (c.type === 'hinge') {
+            fp.forEach(ep => {
+                const p1 = proj(ep.x, ep.y, ep.z, cx, cy, sc), p2 = proj(ep.x*0.6, tp[0].y+10, tp[0].z, cx, cy, sc);
+                ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+            });
+        }
+    });
+    ctx.setLineDash([]);
+}
+
+function adjCol(hex, l) {
+    const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+    const f = Math.max(0.1, l / 50);
+    return 'rgb(' + Math.min(255,r*f|0) + ',' + Math.min(255,g*f|0) + ',' + Math.min(255,b*f|0) + ')';
+}
+
+function connColor(type) { return {socket:'rgba(231,76,60,1)',sleeve:'rgba(52,152,219,1)',hinge:'rgba(46,204,113,1)'}[type] || 'rgba(255,255,255,1)'; }
+
+// Pattern preview (simplified)
+function drawPattern() {
+    const canvas = document.getElementById('pattern'), ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const m = M[curMod], dims = calcDims(m);
+    const margin = 12, sc = Math.min((canvas.width - 2*margin) / dims.pW, (canvas.height - 2*margin - 20) / dims.pH) * 0.8;
+    const sx = margin + ((canvas.width - 2*margin) - dims.pW * sc) / 2, sy = margin + 15;
+    const w = dims.pW * sc, h = dims.pH * sc;
+    ctx.fillStyle = '#333'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(m.name + ' - ' + m.pattern + ' (' + m.shape + ')', canvas.width / 2, 10);
+    ctx.fillStyle = '#f8f8f8'; ctx.fillRect(sx, sy, w, h);
+    ctx.strokeStyle = '#2c3e50'; ctx.lineWidth = 2; ctx.strokeRect(sx, sy, w, h);
+    ctx.fillStyle = '#666'; ctx.font = '6px sans-serif';
+    ctx.fillText(dims.pW.toFixed(0) + '×' + dims.pH.toFixed(0) + 'cm', canvas.width / 2, canvas.height - 4);
+}
+
+function calcDims(m) {
+    const p = m.p, ratios = {kresling:5,miura:8,yoshimura:4,accordion:10}, ratio = ratios[m.pattern] || 5;
+    let ds, pW, pH;
+    if (m.shape === 'cylinder' || m.shape === 'cone') { ds = p.height || p.length || 50; pW = 2 * Math.PI * (p.baseRadius || 15); pH = ds; }
+    else if (m.shape === 'ellipsoid' || m.shape === 'box') { ds = p.height || 50; pW = 2 * ((p.width||50) + (p.depth||50)); pH = ds; }
+    else if (m.shape === 'sphere') { ds = (p.radius||25) * 2; pW = 2 * Math.PI * (p.radius||25); pH = ds; }
+    else if (m.shape === 'flat') { ds = p.height || 40; pW = p.width || 35; pH = ds; }
+    else { ds = 50; pW = pH = 100; }
+    return {ds, fs: ds/ratio, pW, pH, area: pW * pH};
+}
+
+function calcTotals() {
+    let area = 0;
+    Object.values(M).forEach(m => { const d = calcDims(m); area += d.area * m.qty; });
+    const len = (M.body.p.depth||70) + (M.head.p.radius||25)*2 + (M.trunk.p.length||60);
+    const h = (M.leg.p.height||50) + (M.body.p.height||45);
+    return {area: area * 1.15 / 10000, len, h};
+}
+
+function updateModList() {
+    let h = '';
+    Object.entries(M).forEach(([id, m]) => {
+        const act = (mainTab === 'modules' && id === curMod) ? 'active' : '';
+        h += '<div class="mod-list-item ' + act + '" onclick="selectMod(\'' + id + '\');setMainTab(\'modules\')"><span class="icon">' + m.icon + '</span><div class="info"><div class="name">' + m.name + ' ×' + m.qty + '</div><div class="dims">' + m.shape + ' / ' + m.pattern + '</div></div></div>';
+    });
+    document.getElementById('mod-list').innerHTML = h;
+}
+
+function updateSummary() {
+    const t = calcTotals();
+    document.getElementById('tot-area').textContent = '~' + t.area.toFixed(2) + 'm²';
+    document.getElementById('tot-len').textContent = t.len.toFixed(0) + 'cm';
+    document.getElementById('tot-h').textContent = t.h.toFixed(0) + 'cm';
+}
+
+function updateInfo() {
+    const m = M[curMod];
+    document.getElementById('info-sel').textContent = m.name;
+    document.getElementById('info-shape').textContent = m.shape;
+    document.getElementById('info-pattern').textContent = m.pattern;
+}
+
+function updateAll() {
+    draw3D(document.getElementById('canvas'));
+    drawPattern();
+    updateModList();
+    updateSummary();
+    updateInfo();
+}
+
+// Controls
+function doZoom(f) { zoomLvl = Math.max(0.2, Math.min(5, zoomLvl * f)); document.getElementById('zoom-lbl').textContent = Math.round(zoomLvl * 100) + '%'; updateAll(); }
+function resetView() { zoomLvl = 1; rot = {x: 0.3, y: 0.3}; pan = {x: 0, y: 0}; document.getElementById('zoom-lbl').textContent = '100%'; updateAll(); }
+function setView(v, el) { view = v; document.querySelectorAll('.view-btns button').forEach(b => b.classList.remove('active')); el.classList.add('active'); updateAll(); }
+function toggleLabels() { showLabels = !showLabels; document.getElementById('btn-labels').classList.toggle('active', showLabels); updateAll(); }
+function toggleConns() { showConns = !showConns; document.getElementById('btn-conns').classList.toggle('active', showConns); updateAll(); }
+function toggleZones() { showZones = !showZones; document.getElementById('btn-zones').classList.toggle('active', showZones); updateAll(); }
+function toggleFolds() { showFolds = !showFolds; document.getElementById('btn-folds').classList.toggle('active', showFolds); updateAll(); }
+
+function animate() {
+    if (animId) { cancelAnimationFrame(animId); animId = null; return; }
+    const start = performance.now();
+    function step(now) {
+        const t = ((now - start) % 3000) / 3000;
+        foldAmt = 50 + 50 * Math.sin(t * Math.PI * 2 - Math.PI / 2);
+        rot.y += 0.005;
+        document.getElementById('fold').value = foldAmt;
+        document.getElementById('fold-pct').textContent = Math.round(foldAmt) + '%';
+        updateAll();
+        animId = requestAnimationFrame(step);
+    }
+    animId = requestAnimationFrame(step);
+}
+
+document.getElementById('fold').addEventListener('input', function(e) {
+    if (animId) { cancelAnimationFrame(animId); animId = null; }
+    foldAmt = parseFloat(e.target.value);
+    document.getElementById('fold-pct').textContent = Math.round(foldAmt) + '%';
+    updateAll();
+});
+
+// Auto-save on changes
+document.getElementById('design-name').addEventListener('change', function() {
+    if (currentDesignId) {
+        const data = getDesignData();
+        saveToStorage(currentDesignId, data);
+        localStorage.setItem('lastDesignId', currentDesignId);
+    }
+});
+
+// Exports
+function downloadAllSVG() {
+    let svg = '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="800mm" height="600mm" viewBox="0 0 800 600">';
+    let x = 10, y = 10;
+    Object.entries(M).forEach(function([id, m]) {
+        const d = calcDims(m);
+        for (let q = 0; q < m.qty; q++) {
+            if (x + d.pW * 0.5 > 780) { x = 10; y += 80; }
+            svg += '<rect x="' + x + '" y="' + y + '" width="' + (d.pW * 0.5) + '" height="' + (d.pH * 0.5) + '" fill="#f8f8f8" stroke="#000" stroke-width="0.2"/>';
+            svg += '<text x="' + (x + d.pW * 0.25) + '" y="' + (y - 2) + '" font-size="3" text-anchor="middle">' + m.name + '</text>';
+            x += d.pW * 0.5 + 10;
+        }
+    });
+    svg += '</svg>';
+    downloadFile(svg, (document.getElementById('design-name').value || 'elephant') + '_patterns.svg', 'image/svg+xml');
+}
+
+function downloadFile(content, filename, type) {
+    const blob = new Blob([content], {type});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+}
+
+window.addEventListener('load', init);
+</script>
+</body>
+</html>
